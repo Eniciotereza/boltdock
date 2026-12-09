@@ -1,0 +1,48 @@
+{
+  "stations": {
+    "AR1": {
+      "name": "Seaside College Campus",
+      "online": true,
+      "slots": {
+        "slot_1": {
+          "status": "READY",
+          "soc": 98,
+          "otp": null,
+          "reservedBy": null,
+          "expiresAt": 0,
+          "lockEngaged": true
+        },
+        "slot_2": {
+          "status": "EMPTY",
+          "soc": 0,
+          "otp": null,
+          "reservedBy": null,
+          "expiresAt": 0,
+          "lockEngaged": false
+        }
+      }
+    },
+    "AR2": {
+      "name": "Oil and Gas Station",
+      "online": true,
+      "slots": {
+        "slot_1": {
+          "status": "READY",
+          "soc": 100,
+          "otp": null,
+          "reservedBy": null,
+          "expiresAt": 0,
+          "lockEngaged": true
+        },
+        "slot_2": {
+          "status": "LOCKED",
+          "soc": 42,
+          "otp": null,
+          "reservedBy": null,
+          "expiresAt": 0,
+          "lockEngaged": true
+        }
+      }
+    }
+  }
+}

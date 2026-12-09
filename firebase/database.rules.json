@@ -1,0 +1,21 @@
+{
+  "rules": {
+    "stations": {
+      ".read": "auth != null",
+      "$stationId": {
+        ".write": "auth != null && auth.token.email === 'node@boltdock.app'",
+        "slots": {
+          "$slotId": {
+            ".write": "auth != null && (auth.token.email === 'node@boltdock.app' || (data.child('status').val() === 'READY' && newData.child('status').val() === 'RESERVED' && newData.child('reservedBy').val() === auth.uid) || (data.child('status').val() === 'RESERVED' && data.child('reservedBy').val() === auth.uid && (newData.child('status').val() === 'READY' || newData.child('status').val() === 'EXPIRED')))"
+          }
+        }
+      }
+    },
+    "swap_logs": {
+      ".read": "auth != null",
+      "$logId": {
+        ".write": "auth != null && !data.exists()"
+      }
+    }
+  }
+}
