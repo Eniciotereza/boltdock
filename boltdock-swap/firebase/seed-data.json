@@ -1,48 +1,70 @@
 {
   "stations": {
     "AR1": {
-      "name": "Seaside College Campus",
-      "online": true,
-      "slots": {
-        "slot_1": {
-          "status": "READY",
-          "soc": 98,
-          "otp": null,
-          "reservedBy": null,
-          "expiresAt": 0,
-          "lockEngaged": true
+      "name": "BoltDock Prototype Station",
+      "doors": {
+        "door_1": {
+          "label": "Door 1",
+          "controller": "ESP32 #1 · Type-C",
+          "online": false,
+          "lastSeen": 0,
+          "lockMode": "IDLE",
+          "customPin": null,
+          "alarmActive": false,
+          "awaitingReturnSlot": null,
+          "slots": {
+            "slot_1": {
+              "present": true,
+              "status": "READY",
+              "chargePct": 95,
+              "chargeStartedAt": 0,
+              "otp": null,
+              "reservedBy": null,
+              "expiresAt": 0
+            },
+            "slot_2": {
+              "present": false,
+              "status": "EMPTY",
+              "chargePct": 0,
+              "chargeStartedAt": 0,
+              "otp": null,
+              "reservedBy": null,
+              "expiresAt": 0
+            }
+          }
         },
-        "slot_2": {
-          "status": "EMPTY",
-          "soc": 0,
-          "otp": null,
-          "reservedBy": null,
-          "expiresAt": 0,
-          "lockEngaged": false
-        }
-      }
-    },
-    "AR2": {
-      "name": "Oil and Gas Station",
-      "online": true,
-      "slots": {
-        "slot_1": {
-          "status": "READY",
-          "soc": 100,
-          "otp": null,
-          "reservedBy": null,
-          "expiresAt": 0,
-          "lockEngaged": true
-        },
-        "slot_2": {
-          "status": "LOCKED",
-          "soc": 42,
-          "otp": null,
-          "reservedBy": null,
-          "expiresAt": 0,
-          "lockEngaged": true
+        "door_2": {
+          "label": "Door 2",
+          "controller": "ESP32 #2 · Micro-USB",
+          "online": false,
+          "lastSeen": 0,
+          "lockMode": "IDLE",
+          "customPin": null,
+          "alarmActive": false,
+          "awaitingReturnSlot": null,
+          "slots": {
+            "slot_3": {
+              "present": true,
+              "status": "READY",
+              "chargePct": 95,
+              "chargeStartedAt": 0,
+              "otp": null,
+              "reservedBy": null,
+              "expiresAt": 0
+            },
+            "slot_4": {
+              "present": false,
+              "status": "EMPTY",
+              "chargePct": 0,
+              "chargeStartedAt": 0,
+              "otp": null,
+              "reservedBy": null,
+              "expiresAt": 0
+            }
+          }
         }
       }
     }
-  }
+  },
+  "swap_logs": {}
 }

@@ -1,123 +1,147 @@
-import { useState } from "react";
-import { ref, update } from "firebase/database";
-import { db } from "../firebase/config";
+function formatCountdown(ms) {
+  const totalSec = Math.max(0, Math.floor(ms / 1000));
+  const mins = Math.floor(totalSec / 60);
+  const secs = totalSec % 60;
+  return `${mins}:${secs.toString().padStart(2, "0")}`;
+}
 
-const RESERVATION_MINUTES = 5;
+function formatSlotTitle(slotId) {
+  return slotId.replace("slot_", "Slot ");
+}
 
 export default function SlotCard({
-  stationId,
   slotId,
   slot,
-  currentUser,
-  now,
+  displayPct,
+  isCharging,
+  isOwner,
+  isReturnTarget,
+  doorLocked,
+  alarmActive,
+  nowMs,
+  onReserve,
+  onCancel,
 }) {
-  const [busy, setBusy] = useState(false);
+  const hasBattery = Boolean(slot.present);
+  const status = !hasBattery ? "EMPTY" : isCharging ? "CHARGING" : slot.status;
+  const remainingMs =
+    status === "RESERVED" && slot.expiresAt > 0
+      ? Math.max(0, slot.expiresAt - nowMs)
+      : 0;
 
-  const isReservedByMe =
-    slot.status === "RESERVED" && slot.reservedBy === currentUser.uid;
-  const isReservedByOther =
-    slot.status === "RESERVED" && slot.reservedBy !== currentUser.uid;
+  let fillClass = "fill-empty";
+  if (status === "READY") fillClass = "fill-ready";
+  else if (status === "CHARGING") fillClass = "fill-charging";
+  else if (status === "RESERVED") fillClass = "fill-reserved";
 
-  const remainingMs = Math.max(0, (slot.expiresAt || 0) - now);
-  const mins = Math.floor(remainingMs / 60000);
-  const secs = Math.floor((remainingMs % 60000) / 1000);
-  const formattedTimer = `${mins}:${String(secs).padStart(2, "0")}`;
-
-  const handleReserve = async () => {
-    setBusy(true);
-    try {
-      const otp = String(Math.floor(1000 + Math.random() * 9000));
-      const expiresAt = Date.now() + RESERVATION_MINUTES * 60 * 1000;
-      const slotRef = ref(db, `stations/${stationId}/slots/${slotId}`);
-
-      await update(slotRef, {
-        status: "RESERVED",
-        otp,
-        reservedBy: currentUser.uid,
-        expiresAt,
-      });
-    } catch (err) {
-      alert(`Reservation failed: ${err.message}`);
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const handleCancel = async () => {
-    setBusy(true);
-    try {
-      const slotRef = ref(db, `stations/${stationId}/slots/${slotId}`);
-      await update(slotRef, {
-        status: "READY",
-        otp: null,
-        reservedBy: null,
-        expiresAt: 0,
-      });
-    } catch (err) {
-      alert(`Cancel failed: ${err.message}`);
-    } finally {
-      setBusy(false);
-    }
-  };
+  const clampedPct = hasBattery ? Math.min(100, Math.max(0, displayPct)) : 0;
 
   return (
-    <div className={`slot-card status-${slot.status.toLowerCase()}`}>
+    <div
+      className={`slot-card status-${status.toLowerCase()} ${
+        isReturnTarget ? "return-highlight" : ""
+      }`}
+    >
       <div className="slot-header">
-        <span className="slot-title">{slotId.replace("_", " ").toUpperCase()}</span>
-        <span className={`pill pill-${slot.status.toLowerCase()}`}>
-          {slot.status}
+        <span className="slot-title">{formatSlotTitle(slotId)}</span>
+        <span className={`status-pill pill-${status.toLowerCase()}`}>
+          {status === "CHARGING" ? "CHARGING" : status}
         </span>
       </div>
 
-      <div className="soc-row">
-        <span className="soc-value">{slot.soc ?? 0}%</span>
-        <span className="muted">State of Charge</span>
-      </div>
-
-      <div className="soc-bar">
-        <div
-          className="soc-fill"
-          style={{ width: `${Math.min(100, Math.max(0, slot.soc || 0))}%` }}
-        />
-      </div>
-
-      {isReservedByMe && (
-        <div className="otp-box">
-          <div className="otp-label">KEYPAD OTP (PRESS # TO UNLOCK)</div>
-          <div className="otp-code">{slot.otp}</div>
-          <div className="otp-timer">
-            {remainingMs > 0
-              ? `Expires in ${formattedTimer}`
-              : "Reservation expired"}
+      {/* Visual vertical battery bay */}
+      <div className="battery-bay">
+        <div className={`battery-shell ${isCharging ? "is-charging" : ""}`}>
+          <div className="battery-cap" />
+          <div className="battery-body">
+            {hasBattery ? (
+              <>
+                <div
+                  className={`battery-fill ${fillClass}`}
+                  style={{ height: `${clampedPct}%` }}
+                />
+                <div className="battery-segments" aria-hidden="true">
+                  <span />
+                  <span />
+                  <span />
+                </div>
+                <div className="battery-readout">
+                  {isCharging && <span className="bolt-icon">⚡</span>}
+                  <strong>{clampedPct}%</strong>
+                  <small>{isCharging ? "Sim Est." : status === "READY" ? "Capped 95%" : "Held"}</small>
+                </div>
+              </>
+            ) : (
+              <div className="battery-empty-label">
+                <span>EMPTY</span>
+                <small>
+                  {isReturnTarget || alarmActive
+                    ? "Drop battery here"
+                    : "Return bay"}
+                </small>
+              </div>
+            )}
           </div>
         </div>
-      )}
+      </div>
 
-      {isReservedByOther && (
-        <p className="muted small">Reserved by another rider</p>
-      )}
-
+      {/* Slot action area */}
       <div className="slot-actions">
-        {slot.status === "READY" && (
+        {status === "READY" && hasBattery && (
           <button
             type="button"
-            className="btn-primary"
-            disabled={busy}
-            onClick={handleReserve}
+            className="btn-slot btn-reserve"
+            disabled={doorLocked || alarmActive}
+            onClick={() => onReserve(slotId)}
           >
-            {busy ? "Reserving..." : "Reserve Battery"}
+            {doorLocked
+              ? "Door PIN-Locked"
+              : alarmActive
+              ? "Resolve Siren First"
+              : "Reserve Battery"}
           </button>
         )}
 
-        {isReservedByMe && (
-          <button
-            type="button"
-            className="btn-secondary"
-            disabled={busy}
-            onClick={handleCancel}
+        {status === "CHARGING" && (
+          <div className="slot-note note-charging">
+            <span className="spinner-dot" />
+            Charging up to 95%... ({clampedPct}%)
+          </div>
+        )}
+
+        {status === "RESERVED" && isOwner && (
+          <div className="otp-panel">
+            <div className="otp-row">
+              <span>Station OTP</span>
+              <span className="otp-timer">{formatCountdown(remainingMs)}</span>
+            </div>
+            <div className="otp-code">{slot.otp || "----"}</div>
+            <button
+              type="button"
+              className="btn-slot btn-cancel"
+              onClick={() => onCancel(slotId)}
+            >
+              Cancel Reservation
+            </button>
+          </div>
+        )}
+
+        {status === "RESERVED" && !isOwner && (
+          <div className="slot-note note-reserved">
+            Reserved by another rider · {formatCountdown(remainingMs)}
+          </div>
+        )}
+
+        {status === "EMPTY" && (
+          <div
+            className={`slot-note ${
+              isReturnTarget || alarmActive ? "note-warning" : "note-empty"
+            }`}
           >
-            {busy ? "Canceling..." : "Cancel Reservation"}
-          </button>
+            {isReturnTarget || alarmActive
+              ? "Insert your battery here to silence/prevent the siren."
+              : "Available to accept a returned battery."}
+          </div>
         )}
       </div>
     </div>
